@@ -31,6 +31,7 @@ window.__ModuleLoader__.load({
       'readAloud.voice': '音色',
       'readAloud.builtin': '内置语音',
       'readAloud.copy': '复制',
+      'readAloud.document': '朗读全文',
     }
 
     const en = {
@@ -42,6 +43,7 @@ window.__ModuleLoader__.load({
       'readAloud.voice': 'Voice',
       'readAloud.builtin': 'Built-in voice',
       'readAloud.copy': 'Copy',
+      'readAloud.document': 'Read document',
     }
 
     const listeners = new Set()
@@ -464,6 +466,61 @@ window.__ModuleLoader__.load({
       )
     }
 
+    const DOC_BODY = '[data-document-markdown], [data-textpreview-content], [data-code-preview]'
+
+    /** The readable body of the preview tab that holds `node`. */
+    function documentBody(node) {
+      if (node === null) return null
+      const pane = node.closest('[data-document-preview]') ?? node.closest('[role="tabpanel"]') ?? document.body
+      if (pane === null) return null
+      if (typeof pane.matches === 'function' && pane.matches(DOC_BODY)) return pane
+      return pane.querySelector(DOC_BODY)
+    }
+
+    function DocumentReadAction({ t }) {
+      const [state, setState] = useState({ speaking, engine })
+      const [available, setAvailable] = useState(true)
+      const holder = React.useRef(null)
+
+      useEffect(() => {
+        const listener = value => setState(value)
+        listeners.add(listener)
+        setState({ speaking, engine })
+        if (holder.current !== null) setAvailable(documentBody(holder.current) !== null)
+        return () => {
+          listeners.delete(listener)
+        }
+      }, [])
+
+      const read = event => {
+        event.preventDefault()
+        event.stopPropagation()
+        if (state.speaking) {
+          stop()
+          return
+        }
+        const body = documentBody(event.currentTarget)
+        if (body === null) {
+          console.warn('[read-aloud] 这个预览没有可朗读的正文')
+          return
+        }
+        const text = (body.innerText || body.textContent || '').trim()
+        void speak(text, { rate: Number(stored(RATE_KEY, '1', RATES.map(String))), voice: stored(VOICE_KEY, VOICES[0].id, VOICES.map(item => item.id)) })
+      }
+
+      if (!available) return null
+      const label = state.speaking ? t('readAloud.stop') : t('readAloud.document')
+      return h('span', { ref: holder },
+        h('button', {
+          type: 'button',
+          style: cell,
+          title: label,
+          'aria-label': label,
+          onPointerDown: event => event.preventDefault(),
+          onClick: read,
+        }, (state.speaking ? '⏹ ' : '🔊 ') + label))
+    }
+
     return {
       inject: ['slots', 'locale', 'uiConversation'],
       apply(ctx) {
@@ -505,6 +562,9 @@ window.__ModuleLoader__.load({
         ctx.slots.inject('conversation.chat.text-interaction', () => ctx.slots.register({
           name: 'conversation.chat.text-interaction', key: 'read-aloud', locale: NS,
         }, ReadAloudAction))
+        ctx.slots.inject('sidebar.right.tab.document.actions', () => ctx.slots.register({
+          name: 'sidebar.right.tab.document.actions', id: 'read-aloud', locale: NS,
+        }, DocumentReadAction))
       },
     }
   },

@@ -18,6 +18,7 @@ Selecting text in a reply, or **Shift + right-click** anywhere in it, opens a tw
 - **Read from here** starts at the selection and continues to the end of the reply, so earlier text is never repeated.
 - **Voice** cycles 晓晓 / 晓伊 / 云希 / 云健 / 云扬 / 晓北 and shows **Built-in voice** when the browser engine is in use.
 - **Copy** duplicates the selection (or the whole reply without one) in a single click.
+- **Sidebar documents**: Markdown, plain-text and code files opened in the right sidebar get a **🔊 Read document** button in their header; it reads the whole file and toggles to Stop. PDF, image, spreadsheet and HTML previews expose no selectable text and are not supported.
 - **Plain right-click is untouched**: the browser menu with copy, translate and inspect still opens. Only Shift + right-click is taken over, so the panel and that menu never cover each other.
 - The first button toggles to **Stop** while speaking.
 
@@ -101,6 +102,7 @@ MIT.
 - **音色**：晓晓 / 晓伊 / 云希 / 云健 / 云扬 / 晓北，选择记在浏览器本地；显示「内置语音」表示已退回浏览器语音。
 - **语速**：0.75 / 1 / 1.25 / 1.5 倍。
 - **停止**：朗读时左上角变成「⏹ 停止朗读」。
+- **文档**：右侧栏打开 Markdown / 纯文本 / 代码文件时，头部有「🔊 朗读全文」，整篇朗读或停止；PDF、图片、表格、HTML 预览不支持。
 
 ## 哪些字符不读
 
