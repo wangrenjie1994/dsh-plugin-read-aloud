@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-read-aloud",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Read DSH replies and previewed documents aloud with Microsoft neural voices through a local edge-tts service: read the selection, from here to the end, the whole reply, or a Markdown/text/code file in the sidebar, with voice and speed switching. Shift + right-click opens the panel; unreadable text is skipped.",
   "type": "module",
   "license": "MIT",

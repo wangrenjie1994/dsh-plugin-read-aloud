@@ -44,7 +44,7 @@ A line left with nothing readable after that is dropped entirely, so the reader 
 ## Requirements
 
 - DSH `>= 0.2.2-rc.3` (Web GUI in a browser).
-- Python 3.9+ with `edge-tts` installed: `python -m pip install edge-tts`. The plugin finds the DSH-bundled Python runtime automatically, then falls back to `python` / `python3` / `py` on `PATH`.
+- Python 3.9+ with `edge-tts` installed: `python -m pip install edge-tts`. The plugin finds the DSH-bundled Python runtime automatically, then falls back to `python` / `python3` / `py` on `PATH`. A DSH update replaces that runtime and drops the package; the plugin detects it and installs `edge-tts` into the runtime by itself (set `READ_ALOUD_NO_AUTO_INSTALL=1` to opt out).
 - Network access for synthesis. Without it, or without Python, the plugin quietly falls back to the browser's own speech synthesis and says so on the voice button.
 
 ## Install

@@ -14,12 +14,15 @@ const ROUTE = '/read-aloud'
 /** The browser reaches the speech service same-origin through this route. */
 export const inject = ['webServer']
 
+/** The DSH-bundled runtime; a DSH update replaces it and drops pip packages. */
+const RUNTIME_PYTHON = path.join(homedir(), '.dsh', 'dsh-runtimes', 'dsh-primary-runtime',
+  'dependencies', 'python', 'python.exe')
+
 /** Locate a Python that has edge-tts installed. */
 function pythonCandidates() {
   const candidates = []
   if (process.env.DSH_PYTHON) candidates.push(process.env.DSH_PYTHON)
-  candidates.push(path.join(homedir(), '.dsh', 'dsh-runtimes', 'dsh-primary-runtime',
-    'dependencies', 'python', 'python.exe'))
+  candidates.push(RUNTIME_PYTHON)
   candidates.push('python', 'python3', 'py')
   return candidates
 }
@@ -35,6 +38,57 @@ async function healthy(attempts, delay) {
     await new Promise(resolve => setTimeout(resolve, delay))
   }
   return false
+}
+
+/** Run one Python command and report whether it exited cleanly. */
+function runPython(python, args, timeoutMs) {
+  return new Promise(resolve => {
+    let settled = false
+    const done = value => {
+      if (!settled) {
+        settled = true
+        resolve(value)
+      }
+    }
+    try {
+      const child = spawn(python, args, { stdio: 'ignore', windowsHide: true })
+      const timer = setTimeout(() => {
+        child.kill()
+        done(false)
+      }, timeoutMs)
+      child.once('error', () => {
+        clearTimeout(timer)
+        done(false)
+      })
+      child.once('exit', code => {
+        clearTimeout(timer)
+        done(code === 0)
+      })
+    } catch {
+      done(false)
+    }
+  })
+}
+
+/**
+ * Make sure `python` can import edge-tts. A DSH runtime update replaces the
+ * runtime directory and drops the package, which used to leave the plugin stuck
+ * on the browser voice; the runtime's own Python is repaired by installing it.
+ */
+async function ensureEdgeTts(python) {
+  if (await runPython(python, ['-c', 'import edge_tts'], 20000)) return true
+  const isRuntimePython = path.resolve(python) === path.resolve(RUNTIME_PYTHON)
+  if (!isRuntimePython || process.env.READ_ALOUD_NO_AUTO_INSTALL === '1') {
+    console.warn(`[read-aloud] edge-tts is missing for ${python}`)
+    return false
+  }
+  console.warn('[read-aloud] edge-tts missing in the DSH runtime; installing it')
+  const installed = await runPython(python, ['-m', 'pip', 'install', '--disable-pip-version-check', '-q', 'edge-tts'], 180000)
+  if (!installed) {
+    console.warn('[read-aloud] pip install edge-tts failed')
+    return false
+  }
+  return runPython(python, ['-c', 'import edge_tts'], 20000)
 }
 
 /** Forward one browser request to the local service, streaming audio back. */
@@ -94,6 +148,7 @@ export function apply(ctx) {
       if (await healthy(2, 150)) return
       for (const python of pythonCandidates()) {
         if (disposed) return
+        if (!(await ensureEdgeTts(python))) continue
         try {
           child = spawn(python, [script, '--port', String(PORT)], {
             cwd: here, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true,
